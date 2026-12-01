@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Food Rescue</title>
+<meta name="description" content="Food Rescue connects people with surplus food to nearby NGOs, volunteers and people in need, so good food reaches a plate instead of a bin.">
+<meta name="theme-color" content="#2E7D32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-apple" viewBox="0 0 64 64"><path d="M32 20c-6-5-18-2-18 14 0 12 9 22 18 22s18-10 18-22c0-16-12-19-18-14z" fill="#E53935"/><path d="M32 20c0-6 3-10 8-12 0 5-3 10-8 12z" fill="#2E7D32"/><path d="M32 20v-6" stroke="#5D4037" stroke-width="3" stroke-linecap="round"/><path d="M22 32c0-4 2-7 5-8" stroke="#fff" stroke-opacity=".45" stroke-width="3" stroke-linecap="round" fill="none"/></symbol>
+    <symbol id="i-carrot" viewBox="0 0 64 64"><path d="M26 18l20 20L8 58z" fill="#FB8C00"/><path d="M20 38l6 6M28 30l5 5" stroke="#E65100" stroke-width="2.4" stroke-linecap="round"/><path d="M36 28c0-8 4-14 10-16 1 6-2 12-10 16z" fill="#43A047"/><path d="M36 28c6-6 14-8 18-6-2 6-8 9-18 6z" fill="#2E7D32"/></symbol>
+    <symbol id="i-tomato" viewBox="0 0 64 64"><circle cx="32" cy="36" r="20" fill="#E53935"/><path d="M32 16l4 7 7-3-3 7 7 1-6 5H23l-6-5 7-1-3-7 7 3z" fill="#2E7D32"/><path d="M22 36c0-4 2-7 5-9" stroke="#fff" stroke-opacity=".4" stroke-width="3" stroke-linecap="round" fill="none"/></symbol>
+    <symbol id="i-bread" viewBox="0 0 64 64"><path d="M8 40c-4-15 8-24 24-24s28 9 24 24c-.5 6-2 8-6 8H14c-4 0-5.500-2-6-8z" fill="#FB8C00"/><path d="M22 28l6 11M32 26l6 12M42 28l5 10" stroke="#FFE3B5" stroke-width="3.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-broccoli" viewBox="0 0 64 64"><rect x="27" y="34" width="10" height="22" rx="4" fill="#9CCC65"/><circle cx="19" cy="30" r="11" fill="#2E7D32"/><circle cx="45" cy="30" r="11" fill="#2E7D32"/><circle cx="32" cy="22" r="13" fill="#388E3C"/><circle cx="32" cy="34" r="11" fill="#2E7D32"/></symbol>
+    <symbol id="i-lemon" viewBox="0 0 64 64"><ellipse cx="32" cy="34" rx="23" ry="16" transform="rotate(-25 32 34)" fill="#FDD835"/><path d="M12 46l-4 4M52 22l4-4" stroke="#F9A825" stroke-width="4" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<div class="loader" id="loader" role="status" aria-label="Loading Food Rescue">
+  <svg viewBox="0 0 64 64" aria-hidden="true"><use href="#i-apple"/></svg>
+  <div class="shadow"></div>
+  <b>Food Rescue</b>
+</div>
+<div class="cur-ring" id="curRing" aria-hidden="true"></div>
+<div class="cur-dot" id="curDot" aria-hidden="true"></div>
+
+<header class="nav" id="top">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top" aria-label="Food Rescue, back to top">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><use href="#i-apple"/></svg><span>Food Rescue</span>
+    </a>
+    <nav class="menu" id="menu" aria-label="Main">
+      <a href="#how">How it works</a>
+      <a href="#map">Live map</a>
+      <a href="#helps">Who it helps</a>
+      <a href="#tips">Tips</a>
+      <a href="#donate">Donate</a>
+      <a href="#rescuers">Top rescuers</a>
+      <a href="#activity" id="navActivity" hidden>Your activity</a>
+    </nav>
+    <div class="nav-actions">
+      <button class="icon-btn" id="themeToggle" type="button" aria-label="Switch to dark mode" aria-pressed="false">
+        <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg>
+      </button>
+      <button type="button" class="who-chip" id="whoChip" hidden title="Edit your donor details"></button>
+      <a class="btn btn-primary btn-sm btn-donate" href="#donate">Donate Food</a>
+      <button class="btn btn-ghost btn-sm" id="authBtn" type="button">Sign in</button>
+      <button class="icon-btn burger" id="burger" type="button" aria-expanded="false" aria-controls="menu" aria-label="Open menu">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <!-- 1. HERO -->
+  <section class="hero" aria-labelledby="heroTitle">
+    <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+    <div class="floaters" aria-hidden="true">
+      <div class="fl" style="left:4%;top:16%;--s:58px;--t:7s;--dl:0s" data-speed="0.14"><svg viewBox="0 0 64 64"><use href="#i-apple"/></svg></div>
+      <div class="fl hide-sm" style="left:44%;top:6%;--s:46px;--t:8s;--dl:-2s" data-speed="0.22"><svg viewBox="0 0 64 64"><use href="#i-lemon"/></svg></div>
+      <div class="fl" style="right:5%;top:12%;--s:54px;--t:9s;--dl:-4s" data-speed="0.1"><svg viewBox="0 0 64 64"><use href="#i-carrot"/></svg></div>
+      <div class="fl hide-sm" style="left:10%;bottom:10%;--s:52px;--t:8.5s;--dl:-1s" data-speed="0.26"><svg viewBox="0 0 64 64"><use href="#i-broccoli"/></svg></div>
+      <div class="fl" style="right:8%;bottom:8%;--s:60px;--t:7.5s;--dl:-3s" data-speed="0.18"><svg viewBox="0 0 64 64"><use href="#i-tomato"/></svg></div>
+      <div class="fl hide-sm" style="left:48%;bottom:5%;--s:50px;--t:9.5s;--dl:-5s" data-speed="0.3"><svg viewBox="0 0 64 64"><use href="#i-bread"/></svg></div>
+    </div>
+    <div class="wrap hero-grid">
+      <div>
+        <span class="eyebrow">Food waste reduction and donation</span>
+        <h1 id="heroTitle"><span class="w r" style="--i:0"><span>Don't</span></span> <span class="w r" style="--i:1"><span>waste</span></span> <span class="w r" style="--i:2"><span>it.</span></span><br><span class="w g" style="--i:3"><span>Share</span></span> <span class="w g" style="--i:4"><span>it.</span></span></h1>
+        <p class="hero-sub">Food Rescue connects restaurants, grocery stores and households with nearby NGOs and volunteers, so surplus food reaches people before it reaches the bin.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="#donate">Donate Food</a>
+          <a class="btn btn-secondary" href="#map">Find Food</a>
+        </div>
+        <ul class="chips" aria-label="Highlights">
+          <li>Free to list</li>
+          <li>Sorted by distance</li>
+          <li>Expiry-aware pickups</li>
+        </ul>
+      </div>
+      <svg class="scene" viewBox="0 0 520 380" role="img" aria-label="Illustration: a restaurant passes a plate of food across to a person waiting for a meal">
+        <ellipse cx="260" cy="338" rx="250" ry="14" fill="var(--scene-ground)"/>
+        <rect x="30" y="150" width="160" height="176" rx="10" fill="var(--scene-wall)"/>
+        <path d="M22 150h176l-14-40H36z" fill="var(--red)"/>
+        <g fill="var(--red)"><circle cx="40" cy="152" r="12"/><circle cx="64" cy="152" r="12"/><circle cx="88" cy="152" r="12"/><circle cx="112" cy="152" r="12"/><circle cx="136" cy="152" r="12"/><circle cx="160" cy="152" r="12"/><circle cx="182" cy="152" r="12"/></g>
+        <rect x="72" y="176" width="56" height="22" rx="5" fill="var(--scene-sign)"/>
+        <text x="100" y="192" text-anchor="middle" font-size="12" font-weight="700" fill="#1B1B1B" font-family="Poppins,sans-serif">OPEN</text>
+        <rect x="52" y="236" width="46" height="90" rx="6" fill="var(--green)"/>
+        <circle cx="90" cy="282" r="3" fill="#FFE3B5"/>
+        <rect x="118" y="204" width="58" height="42" rx="6" fill="var(--scene-glass)"/>
+        <rect x="110" y="246" width="72" height="8" rx="3" fill="#8D6E63"/>
+        <path d="M168 236Q280 140 385 258" fill="none" stroke="var(--scene-trail)" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/>
+        <ellipse cx="430" cy="330" rx="42" ry="6" fill="var(--scene-ground)"/>
+        <path d="M398 328v-72a32 32 0 0 1 64 0v72z" fill="var(--orange)"/>
+        <path d="M404 264q-14 6-24 2" stroke="#E0AC82" stroke-width="10" stroke-linecap="round" fill="none"/>
+        <circle cx="430" cy="214" r="24" fill="#E0AC82"/>
+        <path d="M406 212a24 24 0 0 1 48 0c-10-10-34-10-48 0z" fill="#3E2723"/>
+        <circle cx="421" cy="217" r="2.4" fill="#3E2723"/><circle cx="439" cy="217" r="2.4" fill="#3E2723"/>
+        <path d="M422 226q8 7 16 0" stroke="#3E2723" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <g class="plate">
+          <ellipse cx="160" cy="242" rx="27" ry="7" fill="#FFFFFF" stroke="#CFCFCF" stroke-width="1.5"/>
+          <circle cx="152" cy="234" r="10" fill="#43A047"/><circle cx="167" cy="235" r="9" fill="#FB8C00"/><circle cx="159" cy="227" r="6.500" fill="#E53935"/>
+        </g>
+        <path class="heart" d="M430 176c-10-8-16-14-16-21a8 8 0 0 1 16-3 8 8 0 0 1 16 3c0 7-6 13-16 21z" fill="var(--red)"/>
+      </svg>
+    </div>
+  </section>
+
+  <!-- 2. IMPACT -->
+  <section class="impact alt" aria-labelledby="impactTitle">
+    <div class="wrap">
+      <div class="head reveal">
+        <span class="eyebrow">Why it matters</span>
+        <h2 id="impactTitle">The world wastes over a billion meals every day.</h2>
+      </div>
+      <div class="stats">
+        <div class="stat reveal"><div class="num" data-stat="portionsRescued">0</div><p>portions rescued on Food Rescue</p></div>
+        <div class="stat reveal" style="--d:.1s"><div class="num" data-stat="listingsClaimed">0</div><p>donations claimed</p></div>
+        <div class="stat reveal" style="--d:.2s"><div class="num" data-stat="checkedDonors">0</div><p>donors with checked details</p></div>
+        <div class="stat reveal" style="--d:.3s"><div class="num" data-stat="liveNow">0</div><p>donations available right now</p></div>
+      </div>
+      <p class="note">These numbers come live from this site. The global figure is from the <a href="https://www.unep.org/index.php/news-and-stories/press-release/world-squanders-over-1-billion-meals-day-un-report" rel="noopener" target="_blank">UNEP Food Waste Index Report 2024</a>.</p>
+    </div>
+  </section>
+
+  <!-- 3. HOW IT WORKS -->
+  <section id="how" aria-labelledby="howTitle">
+    <div class="wrap">
+      <div class="head reveal">
+        <span class="eyebrow">How it works</span>
+        <h2 id="howTitle">From your kitchen to someone's table in four steps.</h2>
+      </div>
+      <ol class="steps" id="steps">
+        <div class="line" aria-hidden="true"><i></i></div>
+        <li class="step reveal" style="--d:0s">
+          <div class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="5" width="18" height="22" rx="3"/><path d="M12 12h8M12 17h8M12 22h5"/></svg></div>
+          <h3>List surplus food</h3><p>Add what is left, how much, and when it expires. It takes under a minute.</p>
+        </li>
+        <li class="step reveal" style="--d:.1s">
+          <div class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 27s-11-7-11-15a6 6 0 0 1 11-3 6 6 0 0 1 11 3c0 8-11 15-11 15z"/></svg></div>
+          <h3>A nearby NGO or volunteer accepts</h3><p>Partners within range see your listing and claim it.</p>
+        </li>
+        <li class="step reveal" style="--d:.2s">
+          <div class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 8h16v14H3zM19 13h6l4 5v4H19z"/><circle cx="9" cy="24" r="3"/><circle cx="23" cy="24" r="3"/></svg></div>
+          <h3>Pickup</h3><p>A volunteer collects the food during your pickup window.</p>
+        </li>
+        <li class="step reveal" style="--d:.3s">
+          <div class="ico"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11"/><circle cx="16" cy="16" r="6"/></svg></div>
+          <h3>Delivered to people in need</h3><p>Meals reach shelters, community kitchens and families while still fresh.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 4. LIVE MAP -->
+  <section id="map" class="alt" aria-labelledby="mapTitle">
+    <div class="wrap">
+      <div class="head reveal">
+        <span class="eyebrow">Live food map</span>
+        <h2 id="mapTitle">Food available near you, right now.</h2>
+        <p class="lead">Every pin is a donation waiting for pickup. Claim one before its countdown ends. Pins are placed to about 1 km, so nobody's home is pinpointed.</p>
+      </div>
+      <div class="map-tools">
+        <button class="btn btn-ghost btn-sm" id="nearMe" type="button">Show food near me</button>
+        <span class="loc-status" id="nearStatus" role="status"></span>
+      </div>
+      <div class="map-grid">
+        <div class="map-wrap">
+          <div class="map" id="leafletMap" role="group" aria-label="Map of available donations"></div>
+          <p class="map-fallback" id="mapFallback" hidden>The map could not load right now. The list next to it still shows every donation.</p>
+        </div>
+        <ul class="listings" id="listings" aria-label="Available donations"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. WHO IT HELPS -->
+  <section id="helps" aria-labelledby="helpsTitle">
+    <div class="wrap">
+      <div class="head reveal">
+        <span class="eyebrow">Who it helps</span>
+        <h2 id="helpsTitle">One platform, five ways to take part.</h2>
+      </div>
+      <div class="tabs reveal" role="tablist" aria-label="Who Food Rescue helps">
+        <button class="tab" role="tab" id="tab-0" aria-controls="panel-0" aria-selected="true" type="button">Restaurants</button>
+        <button class="tab" role="tab" id="tab-1" aria-controls="panel-1" aria-selected="false" tabindex="-1" type="button">Households</button>
+        <button class="tab" role="tab" id="tab-2" aria-controls="panel-2" aria-selected="false" tabindex="-1" type="button">Grocery stores</button>
+        <button class="tab" role="tab" id="tab-3" aria-controls="panel-3" aria-selected="false" tabindex="-1" type="button">NGOs</button>
+        <button class="tab" role="tab" id="tab-4" aria-controls="panel-4" aria-selected="false" tabindex="-1" type="button">Volunteers</button>
+      </div>
+      <div class="panel" role="tabpanel" id="panel-0" aria-labelledby="tab-0">
+        <div><h3>Turn closing-time surplus into dinner.</h3>
+          <ul><li>List unsold food in under a minute.</li><li>Choose a pickup time and how long the food stays safe to eat.</li><li>See who claimed your food in Your activity.</li></ul></div>
+      </div>
+      <div class="panel" role="tabpanel" id="panel-1" aria-labelledby="tab-1" hidden>
+        <div><h3>Cooked too much? Someone nearby can use it.</h3>
+          <ul><li>Homes need only a name, contact, phone and address. No licence is needed.</li><li>Your phone and full address go only to the person who claims your food.</li><li>Cancel any time before it is claimed.</li></ul></div>
+      </div>
+      <div class="panel" role="tabpanel" id="panel-2" aria-labelledby="tab-2" hidden>
+        <div><h3>Move near-date stock before it becomes waste.</h3>
+          <ul><li>List food by the kilo, tray, pack or portion.</li><li>Your FSSAI number and optional GSTIN are checked when you save your details.</li><li>Choose whether to appear on the Top rescuers board.</li></ul></div>
+      </div>
+      <div class="panel" role="tabpanel" id="panel-3" aria-labelledby="tab-3" hidden>
+        <div><h3>Find food close to your kitchen.</h3>
+          <ul><li>Browse live donations and sort them by distance.</li><li>Claim with one tap. The first claim wins.</li><li>The donor's contact and address appear right after you claim.</li></ul></div>
+      </div>
+      <div class="panel" role="tabpanel" id="panel-4" aria-labelledby="tab-4" hidden>
+        <div><h3>Give an hour, move a hundred meals.</h3>
+          <ul><li>Sign in as an accepter to claim food for a community kitchen or shelter.</li><li>Pick donations that sit along your usual route.</li><li>Collect during the pickup time the donor set.</li></ul></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. TIPS -->
+  <section id="tips" class="alt" aria-labelledby="tipsTitle">
+    <div class="wrap">
+      <div class="head reveal">
+        <span class="eyebrow">Waste less at home</span>
+        <h2 id="tipsTitle">Small habits that keep good food on the plate.</h2>
+        <p class="lead">Hover, tap or press a card to flip it.</p>
+      </div>
+      <div class="flips">
+        <button class="flip reveal" type="button" aria-pressed="false" style="--d:0s"><span class="flip-in">
+          <span class="face front"><span class="cat">Storage</span><h3>Herbs, treated like flowers</h3><span class="hint">Flip for the tip</span></span>
+          <span class="face back">Trim the stems, stand coriander or parsley in a jar of water, cover loosely and refrigerate. They stay fresh for days longer.</span></span></button>
+        <button class="flip reveal" type="button" aria-pressed="false" style="--d:.08s"><span class="flip-in">
+          <span class="face front"><span class="cat">Storage</span><h3>Keep bananas on their own</h3><span class="hint">Flip for the tip</span></span>
+          <span class="face back">Bananas give off ethylene gas that ripens fruit nearby. Store them apart, and freeze overripe ones for smoothies.</span></span></button>
+        <button class="flip reveal" type="button" aria-pressed="false" style="--d:.16s"><span class="flip-in">
+          <span class="face front"><span class="cat">Leftover recipe</span><h3>Day-old rice, new dinner</h3><span class="hint">Flip for the tip</span></span>
+          <span class="face back">Cool leftover rice within 2 hours, refrigerate it and use it within a day. Fry it hot with vegetables and an egg.</span></span></button>
+        <button class="flip reveal" type="button" aria-pressed="false" style="--d:.24s"><span class="flip-in">
+          <span class="face front"><span class="cat">Leftover recipe</span><h3>Stale bread, second life</h3><span class="hint">Flip for the tip</span></span>
+          <span class="face back">Cube it, toss with oil and salt and bake until crisp for croutons. Or soak it in milk and eggs for bread pudding.</span></span></button>
+        <button class="flip reveal" type="button" aria-pressed="false" style="--d:.32s"><span class="flip-in">
+          <span class="face front"><span class="cat">Expiry guide</span><h3>Use by vs best before</h3><span class="hint">Flip for the tip</span></span>
+          <span class="face back">Use by is about safety, so respect it. Best before is about quality, and food is often fine after it if it looks and smells right.</span></span></button>
+        <button class="flip reveal" type="button" aria-pressed="false" style="--d:.4s"><span class="flip-in">
+          <span class="face front"><span class="cat">Expiry guide</span><h3>Check before you donate</h3><span class="hint">Flip for the tip</span></span>
+          <span class="face back">Donate food that is in date, sealed or properly stored, and cooked food kept hot or cold. If you would not eat it, do not share it.</span></span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. DONATE -->
+  <section id="donate" class="donate" aria-labelledby="donateTitle">
+    <div class="wrap">
+      <div class="head reveal" style="margin-inline:auto;text-align:center">
+        <span class="eyebrow">Donate food</span>
+        <h2 id="donateTitle">Got surplus food? List it in a minute.</h2>
+      </div>
+      <div class="form-card reveal" id="formCard">
+        <form id="donateForm" novalidate>
+          <div class="authbar" id="formAuth"></div>
+          <div class="fields">
+            <div class="field full">
+              <label for="foodName">Food name</label>
+              <input id="foodName" name="foodName" type="text" list="foodSuggest" maxlength="60" autocomplete="off" placeholder="e.g. Biryani, rice and dal" aria-describedby="err-name" required>
+              <datalist id="foodSuggest"><option value="Biryani"><option value="Rice and dal"><option value="Chapati and sabzi"><option value="Idli and sambar"><option value="Bread and buns"><option value="Fresh fruit"><option value="Sandwiches"></datalist>
+              <span class="err" id="err-name"></span>
+            </div>
+            <div class="field">
+              <label for="foodType">Food type</label>
+              <select id="foodType" name="foodType" aria-describedby="err-type" required>
+                <option value="">Choose a type</option>
+                <option>Cooked meals</option><option>Bakery items</option><option>Fruits and vegetables</option><option>Packaged food</option><option>Dairy</option><option>Other</option>
+              </select>
+              <span class="err" id="err-type"></span>
+            </div>
+            <div class="field">
+              <label for="qty">Quantity</label>
+              <div class="row2">
+                <input id="qty" name="qty" type="number" min="1" max="10000" step="1" inputmode="numeric" placeholder="e.g. 20" aria-describedby="err-qty" required>
+                <select id="unit" name="unit" aria-label="Unit"><option>portions</option><option>kg</option><option>trays</option><option>packs</option></select>
+              </div>
+              <span class="err" id="err-qty"></span>
+            </div>
+            <div class="field">
+              <label for="shelf">Safe to eat for</label>
+              <select id="shelf" name="shelf"><option value="2">2 hours</option><option value="4">4 hours</option><option value="6" selected>6 hours</option><option value="12">12 hours</option><option value="24">24 hours</option></select>
+            </div>
+            <div class="field">
+              <label for="pickup">Pickup time</label>
+              <input id="pickup" name="pickup" type="datetime-local" aria-describedby="err-pickup" required>
+              <span class="err" id="err-pickup"></span>
+            </div>
+            <div class="field">
+              <label for="loc">Pickup area (shown to everyone)</label>
+              <input id="loc" name="loc" type="text" maxlength="120" placeholder="e.g. Indiranagar, Bengaluru" aria-describedby="err-loc locStatus" required>
+              <div class="locrow"><button class="btn btn-ghost btn-sm" type="button" id="useLoc">Use my current location</button><span class="loc-status" id="locStatus" role="status"></span></div>
+              <span class="err" id="err-loc"></span>
+            </div>
+            <div class="full"><button class="btn btn-primary" id="listBtn" type="submit" style="width:100%">List my food</button></div>
+          </div>
+          <p class="err" id="formErr" role="alert" style="text-align:center"></p>
+          <p class="note" style="text-align:center">Your full address and phone number are shared only with the person who claims your food. Only donate food that is safe to eat.</p>
+        </form>
+        <div class="success" id="success" hidden tabindex="-1">
+          <svg class="check" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="25"/><path d="M14 27l8 8 16-17"/></svg>
+          <h3>Thank you for rescuing food!</h3>
+          <p id="successMsg"></p>
+          <div class="cta-row" style="justify-content:center;margin-top:0"><a class="btn btn-primary" href="#map" id="seeMap">See it on the live map</a><button class="btn btn-ghost" type="button" id="again">List more food</button></div>
+        </div>
+        <canvas id="confetti" aria-hidden="true"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- ACTIVITY -->
+  <section id="activity" aria-labelledby="activityTitle" hidden>
+    <div class="wrap">
+      <div class="head">
+        <span class="eyebrow" id="activityEyebrow">Your activity</span>
+        <h2 id="activityTitle">Your donations</h2>
+      </div>
+      <ul class="activity" id="activityList"></ul>
+      <div class="acct-actions" id="acctActions"></div>
+    </div>
+  </section>
+
+  <!-- 9. LEADERBOARD -->
+  <section id="rescuers" class="alt" aria-labelledby="boardTitle">
+    <div class="wrap">
+      <div class="head reveal">
+        <span class="eyebrow">Community</span>
+        <h2 id="boardTitle">Top rescuers.</h2>
+      </div>
+      <div class="board-grid">
+        <div>
+          <ol class="board" id="board"></ol>
+          <p class="empty" id="boardEmpty" hidden>Nobody is on the board yet. Donors with checked details can opt in when they save their details, and food has to be claimed to count.</p>
+        </div>
+        <div class="explain reveal">
+          <h3>How the board works</h3>
+          <p>It ranks donors by portions that someone actually claimed, not by what was listed. Donors choose whether to appear, and only donors whose details pass the check can.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10. ZERO HUNGER + FOOTER -->
+  <div class="zero band" id="zero">
+    <div class="wrap reveal">
+      <h2>Zero hunger starts with one plate.</h2>
+      <p>Food Rescue is built around a simple goal: no good meal wasted while someone nearby goes without. It lines up with the UN's Sustainable Development Goal 2, Zero Hunger.</p>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <a class="brand" href="#top" style="color:var(--footer-fg)" aria-label="Food Rescue, back to top"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#i-apple"/></svg><span>Food Rescue</span></a>
+        <p style="margin-top:14px;max-width:34ch">Don't waste it. Share it.</p>
+        <p id="contactLine" style="margin-top:10px" hidden>Contact: <a id="contactLink" href="#top"></a></p>
+      </div>
+      <nav aria-label="Footer">
+        <h4>Explore</h4>
+        <ul><li><a href="#how">How it works</a></li><li><a href="#map">Live map</a></li><li><a href="#helps">Who it helps</a></li><li><a href="#tips">Food waste tips</a></li><li><a href="#donate">Donate food</a></li><li><a href="/privacy">Privacy and food safety</a></li></ul>
+      </nav>
+      <div>
+        <h4>Get rescue news</h4>
+        <form class="news" id="newsForm" novalidate>
+          <label for="email" style="position:absolute;left:-9999px">Email address</label>
+          <input id="email" type="email" placeholder="you@example.com" autocomplete="email" aria-describedby="newsMsg">
+          <button class="btn btn-sm" type="submit">Subscribe</button>
+        </form>
+        <p class="news-msg" id="newsMsg" role="status"></p>
+      </div>
+    </div>
+    <p class="legal">Food Rescue connects people who have surplus food with people who can use it. We do not prepare, inspect, store or transport food. Donors and accepters are responsible for food safety.</p>
+  </div>
+</footer>
+<dialog class="auth wide" id="profDlg" aria-labelledby="profTitle">
+  <form class="auth-in" id="profForm" novalidate>
+    <div>
+      <h2 id="profTitle">Your donor details</h2>
+      <p class="lead" style="margin-top:8px;font-size:1rem">Tell volunteers who is giving the food. Every detail is checked automatically each time you change it.</p>
+    </div>
+    <p class="auth-hint" id="profHint" hidden></p>
+    <div class="verdict idle" id="verdict" role="status" aria-live="polite"></div>
+    <div class="pf-grid">
+      <div class="field">
+        <label for="pfType">I am a</label>
+        <select id="pfType" aria-describedby="vm-type">
+          <option value="">Choose one</option>
+          <option>Restaurant or hotel</option><option>Shop or grocery store</option><option>Bakery or sweet shop</option><option>Canteen or mess</option><option>Home or household</option><option>Other</option>
+        </select>
+        <span class="vmsg" id="vm-type" aria-live="polite"></span>
+      </div>
+      <div class="field">
+        <label for="pfName">Restaurant, shop, hotel or home name</label>
+        <input id="pfName" type="text" maxlength="60" autocomplete="organization" placeholder="e.g. Spice Lane Kitchen" aria-describedby="vm-name">
+        <span class="vmsg" id="vm-name" aria-live="polite"></span>
+      </div>
+      <div class="field">
+        <label for="pfContact">Contact person</label>
+        <input id="pfContact" type="text" maxlength="60" autocomplete="name" placeholder="Who hands over the food" aria-describedby="vm-contact">
+        <span class="vmsg" id="vm-contact" aria-live="polite"></span>
+      </div>
+      <div class="field">
+        <label for="pfPhone">Mobile number</label>
+        <input id="pfPhone" type="tel" maxlength="20" autocomplete="tel" inputmode="tel" placeholder="e.g. 98450 12345" aria-describedby="vm-phone">
+        <span class="vmsg" id="vm-phone" aria-live="polite"></span>
+      </div>
+      <div class="field full">
+        <label for="pfAddress">Address</label>
+        <input id="pfAddress" type="text" maxlength="120" autocomplete="street-address" placeholder="Building, street and area" aria-describedby="vm-address">
+        <span class="vmsg" id="vm-address" aria-live="polite"></span>
+      </div>
+      <div class="field">
+        <label for="pfCity">City or town</label>
+        <input id="pfCity" type="text" maxlength="40" autocomplete="address-level2" placeholder="e.g. Bengaluru" aria-describedby="vm-city">
+        <span class="vmsg" id="vm-city" aria-live="polite"></span>
+      </div>
+      <div class="field">
+        <label for="pfPin">PIN code</label>
+        <input id="pfPin" type="text" maxlength="6" autocomplete="postal-code" inputmode="numeric" placeholder="6 digits" aria-describedby="vm-pin">
+        <span class="vmsg" id="vm-pin" aria-live="polite"></span>
+      </div>
+      <div class="field">
+        <label for="pfFssai">FSSAI licence number <span class="hint" id="pfFssaiHint"></span></label>
+        <input id="pfFssai" type="text" maxlength="20" inputmode="numeric" placeholder="14 digits" aria-describedby="vm-fssai">
+        <span class="vmsg" id="vm-fssai" aria-live="polite"></span>
+      </div>
+      <div class="field">
+        <label for="pfGst">GSTIN <span class="hint">(optional)</span></label>
+        <input id="pfGst" type="text" maxlength="20" autocapitalize="characters" placeholder="15 characters" aria-describedby="vm-gst">
+        <span class="vmsg" id="vm-gst" aria-live="polite"></span>
+      </div>
+    </div>
+    <label class="check-row" for="pfBoard"><input type="checkbox" id="pfBoard"><span>Show my name on the Top rescuers board (optional)</span></label>
+    <p class="err" id="pfServerErr" role="alert"></p>
+    <button class="btn btn-primary" type="submit">Save details</button>
+    <button class="btn btn-ghost" type="button" id="profClose">Close</button>
+    <p class="note" style="margin:0">The check covers format and consistency: name, mobile number, address, PIN code, the FSSAI number length and the GSTIN check character. It does not look your business up in any government record. Your details are stored on our server. Your phone number and full address are shared only with the person who claims your food.</p>
+  </form>
+</dialog>
+<dialog class="auth" id="authDlg" aria-labelledby="authTitle">
+  <div class="auth-in">
+    <form class="auth-step" id="authForm" novalidate>
+      <div>
+        <h2 id="authTitle">Sign in to Food Rescue</h2>
+        <p class="lead" style="margin-top:8px;font-size:1rem">We email you a 6-digit code. There is no password to remember.</p>
+      </div>
+      <p class="auth-hint" id="authHint" hidden></p>
+      <fieldset class="roles">
+        <legend>I am a (for new accounts)</legend>
+        <div class="role-grid">
+          <label class="role"><input type="radio" name="authRole" value="donor" checked><span class="rcard"><b>Donor</b><small>Restaurant, store or household with surplus food</small></span></label>
+          <label class="role"><input type="radio" name="authRole" value="accepter"><span class="rcard"><b>Accepter</b><small>NGO, volunteer or someone who needs food</small></span></label>
+        </div>
+      </fieldset>
+      <div class="field">
+        <label for="authEmail">Email</label>
+        <input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com" aria-describedby="authErr" required>
+        <span class="err" id="authErr" role="alert"></span>
+      </div>
+      <button class="btn btn-primary" id="authSend" type="submit">Email me a code</button>
+      <button class="btn btn-ghost" type="button" id="authClose">Keep browsing</button>
+      <p class="note" style="margin:0">By signing in you agree to our <a href="/privacy" target="_blank" rel="noopener">privacy and food safety notes</a>.</p>
+    </form>
+    <form class="auth-step" id="codeForm" hidden novalidate>
+      <div>
+        <h2 id="codeTitle">Check your email</h2>
+        <p class="lead" style="margin-top:8px;font-size:1rem" id="codeLead"></p>
+      </div>
+      <div class="field">
+        <label for="authCode">6-digit code</label>
+        <input id="authCode" class="code-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" aria-describedby="codeErr" required>
+        <span class="err" id="codeErr" role="alert"></span>
+      </div>
+      <button class="btn btn-primary" id="codeVerify" type="submit">Verify and sign in</button>
+      <div class="row-btns">
+        <button class="btn btn-ghost btn-sm" type="button" id="resend">Send a new code</button>
+        <button class="btn btn-ghost btn-sm" type="button" id="changeEmail">Use a different email</button>
+      </div>
+      <p class="note" style="margin:0" id="devNote" hidden></p>
+    </form>
+  </div>
+</dialog>
+<dialog class="auth" id="confirmDlg" aria-labelledby="confirmTitle">
+  <div class="auth-in">
+    <h2 id="confirmTitle"></h2>
+    <p class="lead" id="confirmText" style="margin:0"></p>
+    <button class="btn btn-primary" id="confirmOk" type="button">OK</button>
+    <button class="btn btn-ghost" id="confirmCancel" type="button">Cancel</button>
+  </div>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+<script src="/verify.js"></script>
+<script src="/app.js" defer></script>
+</body>
+</html>
